@@ -132,23 +132,27 @@ public class AssistantSimpleMovement : MonoBehaviour
     }
 
     private void FacePlayer()
+{
+    if (player == null)
     {
-        if (player == null)
-        {
-            HasArrived = true;
-            return;
-        }
-
-        Vector3 direction = player.position - transform.position;
-        direction.y = 0f;
-
-        if (direction.sqrMagnitude > 0.001f)
-        {
-            transform.rotation = Quaternion.LookRotation(direction);
-        }
-
+        Debug.LogWarning("Player reference is missing!");
         HasArrived = true;
+        return;
     }
+
+    Vector3 direction = player.position - transform.position;
+    direction.y = 0f;
+
+    if (direction.sqrMagnitude > 0.001f)
+    {
+        Quaternion lookRotation = Quaternion.LookRotation(direction);
+
+        // Adjust if your character model faces the opposite direction.
+        transform.rotation = lookRotation * Quaternion.Euler(0f, 0f, 0f);
+    }
+
+    HasArrived = true;
+}
 
     private void SetRunning(bool running)
     {

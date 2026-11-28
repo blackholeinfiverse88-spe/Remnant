@@ -1,3 +1,4 @@
+
 using UnityEngine;
 using TMPro;
 
@@ -48,12 +49,11 @@ public class RotationPuzzleManager : MonoBehaviour
         foreach (RotatingPuzzleTile tile in tiles)
         {
             if (tile == null)
-            {
-                Debug.LogError("A puzzle tile is missing!", this);
                 continue;
-            }
 
             tile.puzzleManager = this;
+
+            // Start each tile at a random rotation.
             tile.RandomizeRotation();
         }
 
@@ -65,24 +65,16 @@ public class RotationPuzzleManager : MonoBehaviour
         clueRead = true;
 
         if (statusText != null && !IsSolved)
-            statusText.text = "Clue found! Solve the puzzle to open the door.";
+            statusText.text =
+                "Clue found! Solve the puzzle to open the door.";
 
         Debug.Log("Puzzle clue has been read.");
     }
 
     public void CheckPuzzle()
     {
-        if (IsSolved)
+        if (IsSolved || !clueRead)
             return;
-
-        // Prevent solving before reading the clue.
-        if (!clueRead)
-        {
-            if (statusText != null)
-                statusText.text = clueRequiredMessage;
-
-            return;
-        }
 
         int expectedTileCount = gridSize * gridSize;
 
@@ -94,12 +86,18 @@ public class RotationPuzzleManager : MonoBehaviour
             if (tile == null || !tile.IsCorrect())
             {
                 if (statusText != null)
-                    statusText.text = "Image incomplete - keep rotating.";
+                    statusText.text =
+                        "Image incomplete - keep rotating.";
 
                 return;
             }
         }
 
+        SolvePuzzle();
+    }
+
+    private void SolvePuzzle()
+    {
         IsSolved = true;
 
         Debug.Log("PUZZLE SOLVED!");
@@ -124,9 +122,8 @@ public class RotationPuzzleManager : MonoBehaviour
         if (statusText == null)
             return;
 
-        if (!clueRead)
-            statusText.text = clueRequiredMessage;
-        else
-            statusText.text = "Clue found! Solve the puzzle to open the door.";
+        statusText.text = clueRead
+            ? "Clue found! Solve the puzzle to open the door."
+            : clueRequiredMessage;
     }
 }

@@ -1,3 +1,4 @@
+
 using System.Collections;
 using UnityEngine;
 using TMPro;
@@ -20,7 +21,6 @@ public class DialogueManager : MonoBehaviour
 
     private void Awake()
     {
-        // Singleton
         if (Instance == null)
         {
             Instance = this;
@@ -32,7 +32,8 @@ public class DialogueManager : MonoBehaviour
             return;
         }
 
-        dialogueCanvas.SetActive(false);
+        if (dialogueCanvas != null)
+            dialogueCanvas.SetActive(false);
     }
 
     public void PlayDialogue(string text)
@@ -47,10 +48,18 @@ public class DialogueManager : MonoBehaviour
 
     public void PlayDialogue(string text, AudioClip voiceClip, float duration)
     {
+        if (dialogueCanvas == null || dialogueText == null)
+        {
+            Debug.LogError("DialogueManager: Canvas or TMP Text is missing!");
+            return;
+        }
+
         if (currentDialogue != null)
             StopCoroutine(currentDialogue);
 
-        currentDialogue = StartCoroutine(DisplayDialogue(text, voiceClip, duration));
+        currentDialogue = StartCoroutine(
+            DisplayDialogue(text, voiceClip, duration)
+        );
     }
 
     private IEnumerator DisplayDialogue(
@@ -59,17 +68,17 @@ public class DialogueManager : MonoBehaviour
         float duration)
     {
         dialogueCanvas.SetActive(true);
+        dialogueText.gameObject.SetActive(true);
 
         dialogueText.text = text;
+        dialogueText.ForceMeshUpdate();
 
-        // Play voice if available
         if (voiceClip != null && voiceSource != null)
         {
             voiceSource.Stop();
             voiceSource.clip = voiceClip;
             voiceSource.Play();
 
-            // Use voice length instead of fixed duration
             duration = Mathf.Max(duration, voiceClip.length);
         }
 
@@ -81,7 +90,6 @@ public class DialogueManager : MonoBehaviour
             voiceSource.Stop();
 
         dialogueText.text = "";
-
         currentDialogue = null;
     }
 
@@ -93,11 +101,13 @@ public class DialogueManager : MonoBehaviour
             currentDialogue = null;
         }
 
-        dialogueCanvas.SetActive(false);
+        if (dialogueCanvas != null)
+            dialogueCanvas.SetActive(false);
 
         if (voiceSource != null)
             voiceSource.Stop();
 
-        dialogueText.text = "";
+        if (dialogueText != null)
+            dialogueText.text = "";
     }
 }

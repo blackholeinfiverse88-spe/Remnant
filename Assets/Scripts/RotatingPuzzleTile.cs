@@ -1,53 +1,29 @@
+
 using UnityEngine;
 using UnityEngine.UI;
 
 public class RotatingPuzzleTile : MonoBehaviour
 {
-    [Header("Puzzle Manager")]
     public RotationPuzzleManager puzzleManager;
-
-    [Header("Tile Image")]
+    public Button button;
     public RectTransform imageToRotate;
 
-    private Button button;
     private int rotationStep = 0;
 
     public int RotationStep => rotationStep;
 
     private void Awake()
     {
-        button = GetComponent<Button>();
-
         if (button == null)
-            button = GetComponentInParent<Button>();
+            button = GetComponent<Button>();
 
         if (imageToRotate == null)
         {
-            Image[] images = GetComponentsInChildren<Image>(true);
+            Image img = GetComponentInChildren<Image>(true);
 
-            foreach (Image img in images)
-            {
-                if (img.gameObject != gameObject)
-                {
-                    imageToRotate = img.rectTransform;
-                    break;
-                }
-            }
-
-            if (imageToRotate == null)
-            {
-                Image ownImage = GetComponent<Image>();
-
-                if (ownImage != null)
-                    imageToRotate = ownImage.rectTransform;
-            }
+            if (img != null)
+                imageToRotate = img.rectTransform;
         }
-
-        if (button == null)
-            Debug.LogError(name + ": Button component missing!", this);
-
-        if (imageToRotate == null)
-            Debug.LogError(name + ": Assign Image To Rotate!", this);
     }
 
     private void OnEnable()
@@ -73,40 +49,20 @@ public class RotatingPuzzleTile : MonoBehaviour
 
     public void RotateTile()
     {
-        if (puzzleManager == null)
-        {
-            Debug.LogWarning(name + ": Puzzle Manager is not assigned!", this);
-            return;
-        }
-
-        if (puzzleManager.IsSolved)
+        if (puzzleManager == null || puzzleManager.IsSolved)
             return;
 
-        // Prevent rotation until the clue has been read.
         if (!puzzleManager.clueRead)
-        {
-            if (puzzleManager.statusText != null)
-            {
-                puzzleManager.statusText.text =
-                    "Find the clue to solve the puzzle and open the door.";
-            }
-
-            Debug.Log("Read the clue before solving the puzzle.");
             return;
-        }
 
-        if (imageToRotate == null)
-        {
-            Debug.LogError(name + ": Image To Rotate is not assigned!", this);
-            return;
-        }
-
-        // Rotate 90 degrees clockwise.
         rotationStep = (rotationStep + 1) % 4;
 
         ApplyRotation();
 
-        Debug.Log(name + ": Rotation step = " + rotationStep, this);
+        Debug.Log(
+            name + " | Clicked | Step: " + rotationStep +
+            " | Angle: " + (rotationStep * 90) + " degrees"
+        );
 
         puzzleManager.CheckPuzzle();
     }
@@ -117,7 +73,7 @@ public class RotatingPuzzleTile : MonoBehaviour
             return;
 
         imageToRotate.localRotation =
-            Quaternion.Euler(0f, 0f, -90f * rotationStep);
+            Quaternion.Euler(0f, 0f, rotationStep * -90f);
     }
 
     public bool IsCorrect()
