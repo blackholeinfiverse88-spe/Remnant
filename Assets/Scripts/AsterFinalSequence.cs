@@ -2,7 +2,6 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using System.Collections;
-using UnityEngine.UI;
 
 [System.Serializable]
 public class AsterDialogueLine
@@ -20,17 +19,15 @@ public class AsterFinalSequence : MonoBehaviour
     [Header("ASTER Dialogue")]
     public AsterDialogueLine[] dialogueLines;
 
+    [Header("ASTER Model")]
+    public Animator asterAnimator;
+
     [Header("Shutdown Effects")]
     public GameObject[] controllerLights;
     public GameObject controllerCore;
 
-    [Header("Screen Fade")]
-    public Image fadeImage;
-    public float fadeDuration = 3f;
-
     [Header("Scene Transition")]
     public string nextSceneName = "WakeupScene";
-    public float blackScreenWait = 2f;
 
     private Coroutine dialogueRoutine;
     private bool isShutdown;
@@ -39,6 +36,9 @@ public class AsterFinalSequence : MonoBehaviour
     {
         if (isShutdown || dialogueRoutine != null)
             return;
+
+        if (asterAnimator != null)
+            asterAnimator.enabled = true;
 
         dialogueRoutine = StartCoroutine(PlayFinalDialogue());
     }
@@ -77,20 +77,21 @@ public class AsterFinalSequence : MonoBehaviour
 
         isShutdown = true;
 
+        // Stop remaining dialogue
         if (dialogueRoutine != null)
         {
             StopCoroutine(dialogueRoutine);
             dialogueRoutine = null;
         }
 
+        // Hide dialogue and stop voice
         if (DialogueManager.Instance != null)
             DialogueManager.Instance.HideDialogue();
 
-        StartCoroutine(ShutdownSequence());
-    }
+        // Stop ASTER animation
+        if (asterAnimator != null)
+            asterAnimator.enabled = false;
 
-    private IEnumerator ShutdownSequence()
-    {
         // Turn off controller lights
         foreach (GameObject lightObject in controllerLights)
         {
@@ -98,39 +99,13 @@ public class AsterFinalSequence : MonoBehaviour
                 lightObject.SetActive(false);
         }
 
-        // Turn off central core
+        // Turn off controller core
         if (controllerCore != null)
             controllerCore.SetActive(false);
 
         Debug.Log("ASTER CORE OFFLINE!");
 
-        // Fade screen to black
-        if (fadeImage != null)
-        {
-            fadeImage.gameObject.SetActive(true);
-
-            Color color = fadeImage.color;
-            color.a = 0f;
-            fadeImage.color = color;
-
-            float elapsed = 0f;
-
-            while (elapsed < fadeDuration)
-            {
-                elapsed += Time.unscaledDeltaTime;
-
-                color.a = Mathf.Clamp01(elapsed / fadeDuration);
-                fadeImage.color = color;
-
-                yield return null;
-            }
-
-            color.a = 1f;
-            fadeImage.color = color;
-        }
-
-        yield return new WaitForSecondsRealtime(blackScreenWait);
-
+        // Immediately load next scene
         SceneManager.LoadScene(nextSceneName);
     }
 }
